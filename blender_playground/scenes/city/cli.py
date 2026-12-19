@@ -62,7 +62,7 @@ def main():
         "--python-exit-code",
         "1",
         "--python",
-        str(Path(__file__).with_name("generate.py")),
+        str(Path(__file__).resolve().parents[2] / "blender_entry.py"),
         "--",
         "--output",
         str(args.output),

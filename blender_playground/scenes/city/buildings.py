@@ -2,7 +2,7 @@
 
 from math import cos, sin, pi
 from random import Random
-from geometry import Mesh, add_collection
+from blender_playground.core.geometry import Mesh, add_collection
 
 
 def facade(mesh, m, x, y, z, w, d, floors, floor_height, glass, modern):

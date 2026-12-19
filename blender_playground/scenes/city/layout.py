@@ -2,9 +2,8 @@
 
 from math import atan2, cos, sin, pi, hypot, exp
 from random import Random
-from geometry import (
-    Mesh,
-    add_collection,
+from blender_playground.core.geometry import Mesh, add_collection
+from .geometry import (
     terrain_z,
     voronoi,
     inset,
@@ -15,8 +14,8 @@ from geometry import (
     strip,
     rectangle,
 )
-from buildings import civic_complex, civic_annex, building_library
-from scatter import instance_points, tree_library, car_library
+from .buildings import civic_complex, civic_annex, building_library
+from .scatter import instance_points, tree_library, car_library
 from mathutils import Vector, noise
 
 

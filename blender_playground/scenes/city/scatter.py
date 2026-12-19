@@ -3,7 +3,7 @@
 import bpy
 from math import pi, cos, sin
 from random import Random
-from geometry import Mesh, add_collection
+from blender_playground.core.geometry import Mesh, add_collection
 
 
 def instance_points(name, placements, assets, parent):

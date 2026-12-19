@@ -36,13 +36,17 @@ CPU rendering is the default. `--device auto` selects an available Cycles GPU. U
 
 | Source | Implementation |
 | --- | --- |
-| `citygen/geometry.py` | Coordinate-based terrain height, Voronoi polygon clipping, inset plots, mesh primitives, strip meshes |
-| `citygen/layout.py` | Shared roads, sidewalks, markings, zoning, building setbacks and oriented footprint collision tests, forest and park scattering, lakes, civic garden |
-| `citygen/buildings.py` | Randomized footprints, podiums, rectangular and round towers, stepped facade tiers, crowns, rooftop pools, mechanical equipment, courtyard blocks, villas, and a symmetric domed parliament |
-| `citygen/materials.py` | Procedural noise, bump and wave textures for grass, stone, metal, glass, asphalt, foliage and water |
-| `citygen/scatter.py` | Geometry Nodes groups that instance indexed collections at points carrying scale and heading attributes, tree prototypes, imported trees and vehicles |
-| `citygen/generate.py` | Scene assembly, sun and sky, cloud volumes, two aerial cameras, animated flyover and Cycles rendering |
-| `citygen/cli.py` | `uv` entry point and Blender process invocation |
+| `blender_playground/core/geometry.py` | Reusable mesh primitives and collections |
+| `blender_playground/core/materials.py` | Reusable material and shader construction |
+| `blender_playground/core/cameras.py` | Camera creation and aiming |
+| `blender_playground/core/rendering.py` | Cycles configuration, saving scenes and rendering views |
+| `blender_playground/scenes/city/geometry.py` | Coordinate-based terrain height, Voronoi polygon clipping, inset plots and strip meshes |
+| `blender_playground/scenes/city/layout.py` | Shared roads, sidewalks, markings, zoning, building setbacks and oriented footprint collision tests, forest and park scattering, lakes, civic garden |
+| `blender_playground/scenes/city/buildings.py` | Randomized footprints, podiums, rectangular and round towers, stepped facade tiers, crowns, rooftop pools, mechanical equipment, courtyard blocks, villas, and a symmetric domed parliament |
+| `blender_playground/scenes/city/materials.py` | Procedural noise, bump and wave textures for grass, stone, metal, glass, asphalt, foliage and water |
+| `blender_playground/scenes/city/scatter.py` | Geometry Nodes groups that instance indexed collections at points carrying scale and heading attributes, tree prototypes, imported trees and vehicles |
+| `blender_playground/scenes/city/generate.py` | Scene assembly, sun and sky, cloud volumes, two aerial cameras and animated flyover |
+| `blender_playground/scenes/city/cli.py` | `uv` entry point and Blender process invocation |
 
 The tower generator follows the reference graph's footprint and parameters, facade tiers and crown, and roof assembly structure through Python functions. The rooftop pool is built from a deck, water basin and trim. The `CityScatter` modifiers in the saved file expose the asset library and size multiplier. The point meshes store `asset_index`, `heading`, and `instance_scale` attributes. Prototypes are stored in collections referenced by the node groups. They can be inspected from Blender's Outliner in Blender File mode and regenerated from the Python source.
 

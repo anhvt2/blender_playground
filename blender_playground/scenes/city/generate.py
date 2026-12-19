@@ -1,4 +1,4 @@
-"""Blender entry point. Invoked through citygen.cli or Blender's Python runner."""
+"""Assemble the garden city inside Blender."""
 
 import argparse
 from math import radians
@@ -8,10 +8,11 @@ import sys
 import bpy
 from mathutils import Vector
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from geometry import Mesh, add_collection
-from materials import palette
-from layout import generate
+from blender_playground.core.cameras import camera
+from blender_playground.core.geometry import Mesh, add_collection
+from blender_playground.core.rendering import configure, save_and_render
+from .materials import palette
+from .layout import generate
 
 
 def arguments():
@@ -29,19 +30,6 @@ def arguments():
     parser.add_argument("--device", choices=["auto", "cpu", "gpu"], default="cpu")
     parser.add_argument("--no-clouds", action="store_true")
     return parser.parse_args(sys.argv[sys.argv.index("--") + 1 :])
-
-
-def camera(name, collection, position, target, lens):
-    data = bpy.data.cameras.new(name)
-    data.lens = lens
-    data.clip_end = 12000
-    obj = bpy.data.objects.new(name, data)
-    collection.objects.link(obj)
-    obj.location = position
-    obj.rotation_euler = (
-        (Vector(target) - obj.location).to_track_quat("-Z", "Y").to_euler()
-    )
-    return obj
 
 
 def cloud_material():
@@ -156,13 +144,28 @@ def environment(scene, clouds):
             cloud.location = (x, y, z)
             cloud.display_type = "WIRE"
     main = camera(
-        "Main • south aerial", collection, (100, -2040, 1700), (0, -185, 0), 39
+        "Main • south aerial",
+        collection,
+        (100, -2040, 1700),
+        (0, -185, 0),
+        39,
+        clip_end=12000,
     )
     aerial = camera(
-        "Aerial A • north aerial", collection, (-500, 2080, 1760), (0, 225, 0), 38
+        "Aerial A • north aerial",
+        collection,
+        (-500, 2080, 1760),
+        (0, 225, 0),
+        38,
+        clip_end=12000,
     )
     fly = camera(
-        "Flyover • animated camera", collection, (240, -680, 180), (140, -470, 32), 37
+        "Flyover • animated camera",
+        collection,
+        (240, -680, 180),
+        (140, -470, 32),
+        37,
+        clip_end=12000,
     )
     for frame, position, target, lens in [
         (1, (240, -680, 180), (145, -485, 32), 37),
@@ -186,52 +189,11 @@ def environment(scene, clouds):
     return {"main": main, "aerial": aerial}
 
 
-def configure(scene, args):
-    scene.render.engine = "CYCLES"
-    scene.cycles.samples = args.samples
-    scene.cycles.use_denoising = True
-    scene.cycles.adaptive_threshold = 0.025
-    scene.cycles.max_bounces = 6
-    scene.cycles.diffuse_bounces = 3
-    scene.cycles.glossy_bounces = 3
-    scene.cycles.volume_bounces = 1
-    scene.render.resolution_x = args.resolution
-    scene.render.resolution_y = round(args.resolution * 9 / 16)
-    scene.render.resolution_percentage = 100
-    scene.render.image_settings.file_format = "PNG"
-    scene.render.image_settings.color_mode = "RGB"
-    scene.view_settings.view_transform = "AgX"
-    scene.view_settings.exposure = 0.45
-    try:
-        scene.view_settings.look = "AgX - Medium High Contrast"
-    except TypeError:
-        pass
-    if args.device != "cpu":
-        prefs = bpy.context.preferences.addons["cycles"].preferences
-        for backend in ("METAL", "OPTIX", "CUDA", "HIP", "ONEAPI"):
-            try:
-                prefs.compute_device_type = backend
-                prefs.get_devices()
-                devices = [device for device in prefs.devices if device.type == backend]
-                if devices:
-                    for device in prefs.devices:
-                        device.use = device.type == backend
-                    scene.cycles.device = "GPU"
-                    print(f"Using {backend} GPU", flush=True)
-                    break
-            except (TypeError, RuntimeError):
-                continue
-        else:
-            if args.device == "gpu":
-                raise RuntimeError("No supported Cycles GPU found")
-    scene.unit_settings.system = "METRIC"
-
-
 def main():
     args = arguments()
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
-    configure(scene, args)
+    configure(scene, args.resolution, args.samples, args.device, exposure=0.45)
     materials = palette()
     generate(materials, args.seed, args.districts, args.tree_density, args.trees)
     cameras = environment(scene, not args.no_clouds)
@@ -239,24 +201,12 @@ def main():
     scene["district_grid"] = args.districts
     scene["tree_density"] = args.tree_density
     scene["source"] = "Procedural garden city reconstruction from visual references"
-    bpy.context.scene.camera = cameras["main"]
-    # Open in the composed camera view, with a useful solid-mode material preview.
-    for screen in bpy.data.screens:
-        for area in screen.areas:
-            if area.type == "VIEW_3D":
-                area.spaces.active.region_3d.view_perspective = "CAMERA"
-                area.spaces.active.shading.color_type = "MATERIAL"
-                area.spaces.active.clip_end = 12000
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    scene.render.filepath = str(args.output.with_name("main.png"))
-    bpy.ops.file.pack_all()
-    bpy.ops.wm.save_as_mainfile(filepath=str(args.output))
-    if args.render != "none":
-        for name in ("main", "aerial") if args.render == "both" else (args.render,):
-            scene.camera = cameras[name]
-            scene.render.filepath = str(args.output.with_name(name + ".png"))
-            bpy.ops.render.render(write_still=True)
-
-
-if __name__ == "__main__":
-    main()
+    if args.render == "both":
+        views = ("main", "aerial")
+    elif args.render == "none":
+        views = ()
+    else:
+        views = (args.render,)
+    save_and_render(
+        scene, args.output, cameras, views, default_view="main", clip_end=12000
+    )
