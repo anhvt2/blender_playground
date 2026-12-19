@@ -1,0 +1,1 @@
+"""Airborne scene placeholder."""
