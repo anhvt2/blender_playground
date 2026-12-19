@@ -3,7 +3,6 @@
 import argparse
 from math import radians
 from pathlib import Path
-import sys
 
 import bpy
 from mathutils import Vector
@@ -15,7 +14,7 @@ from .materials import palette
 from .layout import generate
 
 
-def arguments():
+def arguments(argv):
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--seed", type=int, default=42)
@@ -29,7 +28,7 @@ def arguments():
     parser.add_argument("--samples", type=int, default=48)
     parser.add_argument("--device", choices=["auto", "cpu", "gpu"], default="cpu")
     parser.add_argument("--no-clouds", action="store_true")
-    return parser.parse_args(sys.argv[sys.argv.index("--") + 1 :])
+    return parser.parse_args(argv)
 
 
 def cloud_material():
@@ -189,8 +188,8 @@ def environment(scene, clouds):
     return {"main": main, "aerial": aerial}
 
 
-def main():
-    args = arguments()
+def main(argv):
+    args = arguments(argv)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     configure(scene, args.resolution, args.samples, args.device, exposure=0.45)

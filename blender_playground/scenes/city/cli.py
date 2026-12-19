@@ -3,12 +3,10 @@
 import argparse
 import os
 from pathlib import Path
-import shutil
-import subprocess
+from blender_playground.core.launcher import launch_blender
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def add_arguments(parser):
     parser.add_argument("--blender", default=os.environ.get("BLENDER", "blender"))
     parser.add_argument("--output", type=Path, default=Path("output/garden_city.blend"))
     parser.add_argument("--seed", type=int, default=42)
@@ -37,7 +35,9 @@ def main():
     parser.add_argument("--samples", type=int, default=48)
     parser.add_argument("--device", choices=("auto", "cpu", "gpu"), default="cpu")
     parser.add_argument("--no-clouds", action="store_true")
-    args = parser.parse_args()
+
+
+def run(parser, args):
     if args.tree_density < 0 or args.resolution < 64 or args.samples < 1:
         parser.error(
             "Tree density must be nonnegative, resolution >= 64 and samples >= 1"
@@ -50,22 +50,7 @@ def main():
             ".obj",
         }:
             parser.error(f"Unsupported or missing tree asset: {path}")
-    binary = shutil.which(args.blender)
-    if not binary:
-        parser.error("Blender executable not found. Pass --blender or set BLENDER.")
-    args.output = args.output.resolve()
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    command = [
-        binary,
-        "--background",
-        "--factory-startup",
-        "--python-exit-code",
-        "1",
-        "--python",
-        str(Path(__file__).resolve().parents[2] / "blender_entry.py"),
-        "--",
-        "--output",
-        str(args.output),
+    arguments = [
         "--seed",
         str(args.seed),
         "--districts",
@@ -82,10 +67,16 @@ def main():
         args.device,
     ]
     for asset in args.trees:
-        command.extend(("--trees", str(asset.resolve())))
+        arguments.extend(("--trees", str(asset.resolve())))
     if args.no_clouds:
-        command.append("--no-clouds")
-    raise SystemExit(subprocess.call(command))
+        arguments.append("--no-clouds")
+    launch_blender(parser, args.blender, "city", args.output.resolve(), arguments)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    add_arguments(parser)
+    run(parser, parser.parse_args(argv))
 
 
 if __name__ == "__main__":

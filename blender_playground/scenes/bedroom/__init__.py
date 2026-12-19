@@ -1,0 +1,1 @@
+"""Bedroom scene placeholder."""

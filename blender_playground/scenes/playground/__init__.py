@@ -1,0 +1,1 @@
+"""Outdoor playground scene placeholder."""
