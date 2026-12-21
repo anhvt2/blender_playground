@@ -63,9 +63,19 @@ def save(scene, output):
 
 def bake(scene):
     scene.frame_set(scene.frame_start)
-    if scene.rigidbody_world:
+    if scene.rigidbody_world or any(
+        obj.particle_systems or any(m.type == "CLOTH" for m in obj.modifiers)
+        for obj in scene.objects
+    ):
         bpy.ops.ptcache.bake_all(bake=True)
     for obj in scene.objects:
+        for particles in obj.particle_systems:
+            if particles.use_hair_dynamics and not particles.point_cache.is_baked:
+                bpy.context.view_layer.objects.active = obj
+                with bpy.context.temp_override(
+                    object=obj, active_object=obj, point_cache=particles.point_cache
+                ):
+                    bpy.ops.ptcache.bake_from_cache()
         domains = [
             modifier
             for modifier in obj.modifiers
@@ -89,7 +99,7 @@ def finish(scene, args, cameras):
         else max(1, args.frames * 2 // 3)
     )
     sequence = output.with_name(output.stem + "_frames")
-    physics = args.scene in {"kitchen", "playground"}
+    physics = args.scene in {"kitchen", "bedroom", "playground"}
     needs_bake = physics and (args.bake or args.render != "none")
     scene.frame_set(1 if physics else frame)
     filename = default_view if args.scene == "city" else output.stem

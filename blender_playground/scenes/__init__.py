@@ -4,4 +4,5 @@ SCENES = {
     "city": "Procedural garden city and flyover",
     "playground": "Character rig, inverse kinematics and rigid bodies",
     "kitchen": "Liquid, smoke and fire simulations",
+    "bedroom": "Cloth and hair dynamics",
 }
