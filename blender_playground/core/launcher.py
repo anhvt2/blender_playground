@@ -5,7 +5,7 @@ import shutil
 import subprocess
 
 
-def launch_blender(parser, blender, output, arguments):
+def launch_blender(parser, blender, threads, output, arguments):
     binary = shutil.which(blender)
     if not binary:
         parser.error("Blender executable not found. Pass --blender or set BLENDER.")
@@ -15,6 +15,8 @@ def launch_blender(parser, blender, output, arguments):
         binary,
         "--background",
         "--factory-startup",
+        "--threads",
+        str(threads),
         "--python-exit-code",
         "1",
         "--python",

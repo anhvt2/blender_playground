@@ -5,9 +5,8 @@ from math import radians
 import bpy
 from mathutils import Vector
 
-from blender_playground.core.cameras import camera
+from blender_playground.core.cameras import aim, camera
 from blender_playground.core.geometry import Mesh, add_collection
-from blender_playground.core.rendering import configure, save_and_render
 from .materials import palette
 from .layout import generate
 
@@ -154,38 +153,21 @@ def environment(scene, clouds):
         (350, (-180, -2180, 1760), (-40, 120, 0), 39),
     ]:
         fly.location = position
-        fly.rotation_euler = (
-            (Vector(target) - fly.location).to_track_quat("-Z", "Y").to_euler()
-        )
+        aim(fly, target)
         fly.data.lens = lens
+        frame = 1 + round((frame - 1) * (scene.frame_end - 1) / 349)
         fly.keyframe_insert(data_path="location", frame=frame)
         fly.keyframe_insert(data_path="rotation_euler", frame=frame)
         fly.data.keyframe_insert(data_path="lens", frame=frame)
-    scene.frame_start = 1
-    scene.frame_end = 350
-    scene.render.fps = 24
-    scene.frame_set(240)
     scene.camera = main
-    return {"main": main, "aerial": aerial}
+    return {"main": main, "aerial": aerial, "flyover": fly}
 
 
-def main(args):
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    scene = bpy.context.scene
-    configure(scene, args.resolution, args.samples, args.device, exposure=0.45)
+def build(scene, args):
     materials = palette()
     generate(materials, args.seed, args.districts, args.tree_density, args.trees)
     cameras = environment(scene, not args.no_clouds)
-    scene["generator_seed"] = args.seed
     scene["district_grid"] = args.districts
     scene["tree_density"] = args.tree_density
     scene["source"] = "Procedural garden city reconstruction from visual references"
-    if args.render == "both":
-        views = ("main", "aerial")
-    elif args.render == "none":
-        views = ()
-    else:
-        views = (args.render,)
-    save_and_render(
-        scene, args.output, cameras, views, default_view="main", clip_end=12000
-    )
+    return cameras

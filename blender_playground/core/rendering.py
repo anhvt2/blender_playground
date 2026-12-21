@@ -1,10 +1,13 @@
-"""Configure Cycles, save editable Blender scenes and render camera views."""
+"""Configure Blender, save editable scenes and render stills or sequences."""
+
+import json
 
 import bpy
 
 
-def configure(scene, resolution, samples, device, *, exposure=0):
-    scene.render.engine = "CYCLES"
+def configure(scene, resolution, samples, device, *, exposure=0, engine="cycles"):
+    scene.render.engine = "CYCLES" if engine == "cycles" else "BLENDER_EEVEE_NEXT"
+    scene.eevee.taa_render_samples = samples
     scene.cycles.samples = samples
     scene.cycles.use_denoising = True
     scene.cycles.adaptive_threshold = 0.025
@@ -23,7 +26,7 @@ def configure(scene, resolution, samples, device, *, exposure=0):
         scene.view_settings.look = "AgX - Medium High Contrast"
     except TypeError:
         pass
-    if device != "cpu":
+    if engine == "cycles" and device != "cpu":
         prefs = bpy.context.preferences.addons["cycles"].preferences
         for backend in ("METAL", "OPTIX", "CUDA", "HIP", "ONEAPI"):
             try:
@@ -44,20 +47,58 @@ def configure(scene, resolution, samples, device, *, exposure=0):
     scene.unit_settings.system = "METRIC"
 
 
-def save_and_render(scene, output, cameras, views, *, default_view, clip_end=1000):
-    scene.camera = cameras[default_view]
-    # Open in the composed camera view, with a useful solid-mode material preview.
+def save(scene, output):
     for screen in bpy.data.screens:
         for area in screen.areas:
             if area.type == "VIEW_3D":
                 area.spaces.active.region_3d.view_perspective = "CAMERA"
                 area.spaces.active.shading.color_type = "MATERIAL"
-                area.spaces.active.clip_end = clip_end
+                if scene.camera:
+                    area.spaces.active.clip_end = scene.camera.data.clip_end
     output.parent.mkdir(parents=True, exist_ok=True)
-    scene.render.filepath = str(output.with_name(default_view + ".png"))
+    bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.file.pack_all()
     bpy.ops.wm.save_as_mainfile(filepath=str(output))
-    for name in views:
-        scene.camera = cameras[name]
-        scene.render.filepath = str(output.with_name(name + ".png"))
-        bpy.ops.render.render(write_still=True)
+
+
+def finish(scene, args, cameras):
+    output = args.output
+    animated = args.render in {"animation", "flyover"}
+    default_view = "flyover" if animated and "flyover" in cameras else "main"
+    scene.camera = cameras[default_view]
+    frame = args.frame or (
+        1 + round((args.frames - 1) * 239 / 349)
+        if args.scene == "city"
+        else max(1, args.frames * 2 // 3)
+    )
+    sequence = output.with_name(output.stem + "_frames")
+    scene.frame_set(frame)
+    filename = default_view if args.scene == "city" else output.stem
+    scene.render.filepath = (
+        str(sequence) + "/" if animated else str(output.with_name(filename + ".png"))
+    )
+    save(scene, output)
+    if animated:
+        sequence.mkdir(parents=True, exist_ok=True)
+        scene.render.filepath = str(sequence) + "/"
+        manifest_path = sequence / "frames.json"
+        manifest_path.write_text(json.dumps({"complete": False}) + "\n")
+        bpy.ops.render.render(animation=True)
+        manifest = {
+            "complete": True,
+            "fps": scene.render.fps,
+            "files": [f"{i:04d}.png" for i in range(1, args.frames + 1)],
+        }
+        manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
+    elif args.render != "none":
+        scene.frame_set(frame)
+        views = (
+            ("main", "aerial")
+            if args.render == "both"
+            else ("main" if args.render == "still" else args.render,)
+        )
+        for view in views:
+            scene.camera = cameras[view]
+            filename = view if args.scene == "city" else output.stem
+            scene.render.filepath = str(output.with_name(filename + ".png"))
+            bpy.ops.render.render(write_still=True)

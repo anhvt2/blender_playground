@@ -11,7 +11,11 @@ def camera(name, collection, position, target, lens, *, clip_end=1000):
     obj = bpy.data.objects.new(name, data)
     collection.objects.link(obj)
     obj.location = position
+    aim(obj, target)
+    return obj
+
+
+def aim(obj, target):
     obj.rotation_euler = (
         (Vector(target) - obj.location).to_track_quat("-Z", "Y").to_euler()
     )
-    return obj

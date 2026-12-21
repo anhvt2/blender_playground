@@ -11,6 +11,9 @@ from blender_playground.scenes import SCENES
 
 def parser_for(name, parser):
     parser.add_argument("--blender", default=os.environ.get("BLENDER", "blender"))
+    parser.add_argument(
+        "--threads", type=int, default=0, help="Render threads (0 = automatic)"
+    )
     stem = "garden_city" if name == "city" else name
     parser.add_argument("--output", type=Path, default=Path(f"output/{stem}.blend"))
     city = name == "city"
@@ -18,7 +21,13 @@ def parser_for(name, parser):
     parser.add_argument("--resolution", type=int, default=1920 if city else 640)
     parser.add_argument("--samples", type=int, default=48 if city else 16)
     parser.add_argument("--device", choices=("auto", "cpu", "gpu"), default="cpu")
-    parser.add_argument("--render", choices=("main", "aerial", "both", "none"), default="none")
+    parser.add_argument("--engine", choices=("cycles", "eevee"), default="cycles")
+    parser.add_argument("--frames", type=int, default=350 if city else 72)
+    parser.add_argument("--frame", type=int, help="Frame for still preview")
+    modes = ("none", "still", "animation")
+    if city:
+        modes += ("main", "aerial", "both", "flyover")
+    parser.add_argument("--render", choices=modes, default="none")
     if city:
         parser.add_argument(
             "--districts", type=int, choices=range(7, 18), default=11, metavar="7-17"
@@ -35,8 +44,12 @@ def parser_for(name, parser):
 
 
 def validate(parser, args):
-    if args.resolution < 64 or args.samples < 1:
-        parser.error("Resolution >= 64 and samples >= 1 required")
+    if args.threads < 0 or args.output.suffix.lower() != ".blend":
+        parser.error("Threads must be nonnegative and output must be a .blend file")
+    if args.resolution < 64 or args.samples < 1 or args.frames < 1:
+        parser.error("Resolution >= 64, samples >= 1 and frames >= 1 required")
+    if args.frame is not None and not 1 <= args.frame <= args.frames:
+        parser.error("Still frame must fall within the animation range")
     if args.scene == "city":
         if args.tree_density < 0:
             parser.error("Tree density must be nonnegative")
@@ -52,7 +65,7 @@ def validate(parser, args):
 
 def parse(argv):
     parser = argparse.ArgumentParser(
-        description="Generate a procedural Blender scene."
+        description="Generate and render Blender scenes."
     )
     subparsers = parser.add_subparsers(dest="scene", required=True)
     for name, description in SCENES.items():
@@ -68,7 +81,7 @@ def parse(argv):
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     parser, args = parse(argv)
-    launch_blender(parser, args.blender, args.output, argv)
+    launch_blender(parser, args.blender, args.threads, args.output, argv)
 
 
 if __name__ == "__main__":
