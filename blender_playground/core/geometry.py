@@ -94,3 +94,29 @@ class Mesh:
         obj = bpy.data.objects.new(name, data)
         collection.objects.link(obj)
         return obj
+
+
+def box(name, collection, location, size, material):
+    """A centered box with an independent transform for animation and physics."""
+    mesh = Mesh()
+    w, d, h = size
+    mesh.box(0, 0, -h / 2, w, d, h, material)
+    obj = mesh.object(name, collection)
+    obj.location = location
+    return obj
+
+
+def ellipsoid(name, collection, location, radii, material):
+    mesh = Mesh()
+    mesh.ellipsoid(0, 0, 0, *radii, material, sides=32, bands=16)
+    obj = mesh.object(name, collection)
+    obj.location = location
+    return obj
+
+
+def bevel(obj, width):
+    modifier = obj.modifiers.new("Rounded edges", "BEVEL")
+    modifier.width = width
+    modifier.segments = 3
+    obj.modifiers.new("Weighted normals", "WEIGHTED_NORMAL")
+    return obj

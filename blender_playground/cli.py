@@ -28,6 +28,9 @@ def parser_for(name, parser):
     if city:
         modes += ("main", "aerial", "both", "flyover")
     parser.add_argument("--render", choices=modes, default="none")
+    parser.add_argument(
+        "--bake", action="store_true", help="Bake physics even without rendering"
+    )
     if city:
         parser.add_argument(
             "--districts", type=int, choices=range(7, 18), default=11, metavar="7-17"

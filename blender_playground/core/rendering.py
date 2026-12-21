@@ -61,6 +61,12 @@ def save(scene, output):
     bpy.ops.wm.save_as_mainfile(filepath=str(output))
 
 
+def bake(scene):
+    scene.frame_set(scene.frame_start)
+    if scene.rigidbody_world:
+        bpy.ops.ptcache.bake_all(bake=True)
+
+
 def finish(scene, args, cameras):
     output = args.output
     animated = args.render in {"animation", "flyover"}
@@ -72,12 +78,18 @@ def finish(scene, args, cameras):
         else max(1, args.frames * 2 // 3)
     )
     sequence = output.with_name(output.stem + "_frames")
-    scene.frame_set(frame)
+    physics = args.scene == "playground"
+    needs_bake = physics and (args.bake or args.render != "none")
+    scene.frame_set(1 if physics else frame)
     filename = default_view if args.scene == "city" else output.stem
     scene.render.filepath = (
         str(sequence) + "/" if animated else str(output.with_name(filename + ".png"))
     )
     save(scene, output)
+    if needs_bake:
+        bake(scene)
+        scene.frame_set(frame)
+        save(scene, output)
     if animated:
         sequence.mkdir(parents=True, exist_ok=True)
         scene.render.filepath = str(sequence) + "/"
