@@ -1,11 +1,11 @@
-"""Launch a registered scene inside Blender's Python environment."""
+"""Launch the shared CLI inside Blender's Python environment."""
 
 from pathlib import Path
 import shutil
 import subprocess
 
 
-def launch_blender(parser, blender, scene, output, arguments):
+def launch_blender(parser, blender, output, arguments):
     binary = shutil.which(blender)
     if not binary:
         parser.error("Blender executable not found. Pass --blender or set BLENDER.")
@@ -20,9 +20,6 @@ def launch_blender(parser, blender, scene, output, arguments):
         "--python",
         str(entry),
         "--",
-        scene,
-        "--output",
-        str(output),
         *arguments,
     ]
     raise SystemExit(subprocess.call(command))

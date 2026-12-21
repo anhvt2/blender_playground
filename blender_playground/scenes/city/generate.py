@@ -1,8 +1,6 @@
 """Assemble the garden city inside Blender."""
 
-import argparse
 from math import radians
-from pathlib import Path
 
 import bpy
 from mathutils import Vector
@@ -12,23 +10,6 @@ from blender_playground.core.geometry import Mesh, add_collection
 from blender_playground.core.rendering import configure, save_and_render
 from .materials import palette
 from .layout import generate
-
-
-def arguments(argv):
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--districts", type=int, default=11)
-    parser.add_argument("--tree-density", type=float, default=1)
-    parser.add_argument("--trees", type=Path, action="append", default=[])
-    parser.add_argument(
-        "--render", choices=["none", "main", "aerial", "both"], default="none"
-    )
-    parser.add_argument("--resolution", type=int, default=1920)
-    parser.add_argument("--samples", type=int, default=48)
-    parser.add_argument("--device", choices=["auto", "cpu", "gpu"], default="cpu")
-    parser.add_argument("--no-clouds", action="store_true")
-    return parser.parse_args(argv)
 
 
 def cloud_material():
@@ -188,8 +169,7 @@ def environment(scene, clouds):
     return {"main": main, "aerial": aerial}
 
 
-def main(argv):
-    args = arguments(argv)
+def main(args):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     configure(scene, args.resolution, args.samples, args.device, exposure=0.45)
