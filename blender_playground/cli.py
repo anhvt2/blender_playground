@@ -23,11 +23,16 @@ def parser_for(name, parser):
     parser.add_argument("--device", choices=("auto", "cpu", "gpu"), default="cpu")
     parser.add_argument("--engine", choices=("cycles", "eevee"), default="cycles")
     parser.add_argument("--frames", type=int, default=350 if city else 72)
-    parser.add_argument("--frame", type=int, help="Frame for still preview")
+    parser.add_argument("--frame", type=int, help="Frame for still or dataset preview")
     modes = ("none", "still", "animation")
     if city:
         modes += ("main", "aerial", "both", "flyover")
     parser.add_argument("--render", choices=modes, default="none")
+    parser.add_argument(
+        "--dataset",
+        action="store_true",
+        help="Render EXR passes and camera/object metadata",
+    )
     parser.add_argument(
         "--bake", action="store_true", help="Bake physics even without rendering"
     )
@@ -71,6 +76,10 @@ def validate(parser, args):
         parser.error("Resolution >= 64, samples >= 1 and frames >= 1 required")
     if args.frame is not None and not 1 <= args.frame <= args.frames:
         parser.error("Still frame must fall within the animation range")
+    if args.dataset and args.engine != "cycles":
+        parser.error("Dataset rendering uses Cycles for object-index passes")
+    if args.dataset and args.render == "both":
+        parser.error("Choose main or aerial for a single-camera dataset")
     if args.scene == "city":
         if args.tree_density < 0:
             parser.error("Tree density must be nonnegative")
