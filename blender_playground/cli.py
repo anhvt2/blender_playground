@@ -51,6 +51,17 @@ def parser_for(name, parser):
             default=32,
             help="Mantaflow domain resolution",
         )
+    elif name == "sky":
+        parser.add_argument(
+            "--footage", type=Path, help="Optional background movie or still image"
+        )
+        parser.add_argument(
+            "--track-point",
+            nargs=2,
+            type=float,
+            metavar=("X", "Y"),
+            help="Track a normalized footage feature from frame 1 (origin bottom-left)",
+        )
 
 
 def validate(parser, args):
@@ -73,6 +84,15 @@ def validate(parser, args):
                 parser.error(f"Unsupported or missing tree asset: {path}")
     elif args.scene == "kitchen" and args.simulation_resolution < 16:
         parser.error("Simulation resolution must be >= 16")
+    elif args.scene == "sky":
+        if args.footage and not args.footage.is_file():
+            parser.error(f"Missing footage: {args.footage}")
+        if args.track_point and (
+            not args.footage or any(not 0 < p < 1 for p in args.track_point)
+        ):
+            parser.error(
+                "Track point requires footage and normalized coordinates between 0 and 1"
+            )
 
 
 def parse(argv):

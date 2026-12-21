@@ -1,1 +1,1 @@
-"""Airborne scene placeholder."""
+"""Aerial cinematography and VFX."""
