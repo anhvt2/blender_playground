@@ -44,6 +44,13 @@ def parser_for(name, parser):
             help="Import tree assets (.blend, .glb, .gltf, .obj); repeatable",
         )
         parser.add_argument("--no-clouds", action="store_true")
+    elif name == "kitchen":
+        parser.add_argument(
+            "--simulation-resolution",
+            type=int,
+            default=32,
+            help="Mantaflow domain resolution",
+        )
 
 
 def validate(parser, args):
@@ -64,6 +71,8 @@ def validate(parser, args):
                 ".obj",
             }:
                 parser.error(f"Unsupported or missing tree asset: {path}")
+    elif args.scene == "kitchen" and args.simulation_resolution < 16:
+        parser.error("Simulation resolution must be >= 16")
 
 
 def parse(argv):

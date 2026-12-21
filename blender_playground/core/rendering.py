@@ -65,6 +65,17 @@ def bake(scene):
     scene.frame_set(scene.frame_start)
     if scene.rigidbody_world:
         bpy.ops.ptcache.bake_all(bake=True)
+    for obj in scene.objects:
+        domains = [
+            modifier
+            for modifier in obj.modifiers
+            if modifier.type == "FLUID" and modifier.fluid_type == "DOMAIN"
+        ]
+        if domains:
+            bpy.context.view_layer.objects.active = obj
+            obj.select_set(True)
+            bpy.ops.fluid.bake_all()
+            obj.select_set(False)
 
 
 def finish(scene, args, cameras):
@@ -78,7 +89,7 @@ def finish(scene, args, cameras):
         else max(1, args.frames * 2 // 3)
     )
     sequence = output.with_name(output.stem + "_frames")
-    physics = args.scene == "playground"
+    physics = args.scene in {"kitchen", "playground"}
     needs_bake = physics and (args.bake or args.render != "none")
     scene.frame_set(1 if physics else frame)
     filename = default_view if args.scene == "city" else output.stem
