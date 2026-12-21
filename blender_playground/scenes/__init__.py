@@ -6,4 +6,5 @@ SCENES = {
     "kitchen": "Liquid, smoke and fire simulations",
     "bedroom": "Cloth and hair dynamics",
     "sky": "Virtual camera and footage compositing",
+    "film": "Storyboard, video editing and movie export",
 }

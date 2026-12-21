@@ -17,6 +17,9 @@ def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     generator = import_module(f"blender_playground.scenes.{args.scene}.generate")
+    if args.scene == "film":
+        generator.build(scene, args)
+        return
     configure(
         scene,
         args.resolution,

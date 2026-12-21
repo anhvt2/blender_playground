@@ -16,6 +16,20 @@ def parser_for(name, parser):
     )
     stem = "garden_city" if name == "city" else name
     parser.add_argument("--output", type=Path, default=Path(f"output/{stem}.blend"))
+    if name == "film":
+        parser.add_argument(
+            "--shots",
+            type=Path,
+            nargs="+",
+            required=True,
+            help="Ordered PNG frame sequence directories",
+        )
+        parser.add_argument("--audio", type=Path, help="Optional soundtrack")
+        parser.add_argument(
+            "--transition", type=int, default=6, help="Crossfade length in frames"
+        )
+        parser.add_argument("--render", choices=("none", "movie"), default="movie")
+        return
     city = name == "city"
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--resolution", type=int, default=1920 if city else 640)
@@ -72,6 +86,14 @@ def parser_for(name, parser):
 def validate(parser, args):
     if args.threads < 0 or args.output.suffix.lower() != ".blend":
         parser.error("Threads must be nonnegative and output must be a .blend file")
+    if args.scene == "film":
+        if args.transition < 0 or any(not shot.is_dir() for shot in args.shots):
+            parser.error(
+                "Provide existing shot directories and a nonnegative transition length"
+            )
+        if args.audio and not args.audio.is_file():
+            parser.error(f"Missing audio file: {args.audio}")
+        return
     if args.resolution < 64 or args.samples < 1 or args.frames < 1:
         parser.error("Resolution >= 64, samples >= 1 and frames >= 1 required")
     if args.frame is not None and not 1 <= args.frame <= args.frames:
@@ -106,7 +128,7 @@ def validate(parser, args):
 
 def parse(argv):
     parser = argparse.ArgumentParser(
-        description="Generate and render Blender scenes."
+        description="Generate, render and edit Blender scenes."
     )
     subparsers = parser.add_subparsers(dest="scene", required=True)
     for name, description in SCENES.items():
