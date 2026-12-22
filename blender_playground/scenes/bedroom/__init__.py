@@ -1,1 +1,1 @@
-"""Bedroom scene placeholder."""
+"""Cloth and hair dynamics in a bedroom."""

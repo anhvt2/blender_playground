@@ -1,1 +1,1 @@
-"""Kitchen scene placeholder."""
+"""Kitchen liquid and gas simulations."""

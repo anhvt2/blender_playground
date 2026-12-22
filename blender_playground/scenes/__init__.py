@@ -1,4 +1,10 @@
-"""Independent procedural scenes."""
+"""Independent procedural scenes and movie assembly."""
 
-# Register only scenes that have a working generator and CLI.
-SCENES = {"city": "Procedural garden city"}
+SCENES = {
+    "city": "Procedural garden city and flyover",
+    "playground": "Character rig, inverse kinematics and rigid bodies",
+    "kitchen": "Liquid, smoke and fire simulations",
+    "bedroom": "Cloth and hair dynamics",
+    "sky": "Virtual camera and footage compositing",
+    "film": "Storyboard, video editing and movie export",
+}
